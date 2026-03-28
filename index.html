@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TRIPLE-K BIST v5.2</title>
+<style>
+:root {
+  --bg: #0a0e17; --bg2: #111827; --card: #1a2332; --card-h: #1e2a3a;
+  --txt: #e2e8f0; --txt2: #94a3b8; --mute: #64748b; --border: #1e293b;
+  --green: #10b981; --yellow: #f59e0b; --orange: #f97316; --red: #ef4444;
+  --blue: #3b82f6; --purple: #8b5cf6; --teal: #14b8a6;
+}
+* { margin:0;padding:0;box-sizing:border-box; }
+body { font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg);color:var(--txt);line-height:1.6; }
+.c { max-width:1440px;margin:0 auto;padding:20px; }
+.hdr { background:linear-gradient(135deg,#0f172a,#1e293b);border:1px solid var(--border);border-radius:16px;padding:28px 32px;margin-bottom:24px;position:relative;overflow:hidden; }
+.hdr::before { content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--teal),var(--blue),var(--purple)); }
+.hdr h1 { font-size:22px;font-weight:700;letter-spacing:-0.02em; }
+.hdr .sub { color:var(--txt2);font-size:13px;margin-top:4px; }
+.badge { display:inline-block;padding:3px 10px;border-radius:6px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em; }
+.b-blue { background:rgba(59,130,246,0.15);color:var(--blue); }
+.b-green { background:rgba(16,185,129,0.12);color:var(--green); }
+.b-yellow { background:rgba(245,158,11,0.12);color:var(--yellow); }
+.b-red { background:rgba(239,68,68,0.12);color:var(--red); }
+.sg { display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:24px; }
+.sc { background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;transition:all .2s; }
+.sc:hover { background:var(--card-h);transform:translateY(-2px); }
+.sc .lb { color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:4px; }
+.sc .vl { font-size:26px;font-weight:700;font-variant-numeric:tabular-nums; }
+.sc .sb { color:var(--txt2);font-size:11px;margin-top:2px; }
+.pn { background:var(--card);border:1px solid var(--border);border-radius:12px;margin-bottom:24px;overflow:hidden; }
+.ph { padding:16px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px; }
+table { width:100%;border-collapse:collapse;font-size:12px; }
+th { background:rgba(255,255,255,0.03);padding:10px 14px;text-align:left;font-weight:600;color:var(--txt2);font-size:10px;text-transform:uppercase;letter-spacing:0.05em;white-space:nowrap; }
+td { padding:10px 14px;border-top:1px solid var(--border);font-variant-numeric:tabular-nums;white-space:nowrap; }
+tr:hover td { background:rgba(255,255,255,0.02); }
+.gp { color:var(--green); } .rp { color:var(--red); }
+.tg { display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:600; }
+.tg-g { background:rgba(16,185,129,0.1);color:#34d399; }
+.tg-y { background:rgba(245,158,11,0.1);color:#fbbf24; }
+.tg-r { background:rgba(239,68,68,0.1);color:#f87171; }
+.cg { display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;padding:18px 24px; }
+.ci { padding:12px 16px;background:rgba(255,255,255,0.02);border-radius:8px;border:1px solid var(--border); }
+.ci .k { color:var(--mute);font-size:10px;text-transform:uppercase;letter-spacing:0.05em; }
+.ci .v { font-size:14px;font-weight:600;margin-top:3px; }
+.ts { overflow-x:auto;max-height:500px;overflow-y:auto; }
+.warn { background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.25);border-radius:8px;padding:12px 16px;margin-bottom:16px;font-size:12px;color:var(--yellow); }
+.ft { text-align:center;padding:24px;color:var(--mute);font-size:11px; }
+.ft a { color:var(--teal);text-decoration:none; }
+@media(max-width:768px) { .c{padding:10px;} .sg{grid-template-columns:repeat(2,1fr);} .sc .vl{font-size:20px;} .cg{grid-template-columns:1fr;} .ctrl-bar{flex-wrap:wrap;} .ctrl-bar .cb{min-width:120px;font-size:12px;padding:10px 14px;} }
+.ctrl-wrap{position:sticky;top:0;z-index:100;margin-bottom:20px;}
+.ctrl-bar{display:flex;align-items:center;gap:10px;padding:14px 24px;background:linear-gradient(135deg,#0f172a 0%,#162032 100%);border:1px solid var(--border);border-radius:12px;flex-wrap:wrap;}
+.cb{padding:12px 24px;border:none;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
+.cb:hover{transform:translateY(-1px);filter:brightness(1.15);}
+.cb:active{transform:translateY(0);}
+.cb-go{background:#00C853;color:#fff;min-width:200px;font-size:16px;padding:14px 28px;box-shadow:0 0 20px rgba(0,200,83,0.25);}
+.cb-go:hover{box-shadow:0 0 30px rgba(0,200,83,0.4);}
+.cb-go.running{background:#455a64;cursor:wait;box-shadow:none;}
+.cb-stop{background:var(--red);color:#fff;}
+.cb-ref{background:var(--blue);color:#fff;}
+.cb-rep{background:var(--purple);color:#fff;}
+.ctrl-status{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--txt2);}
+.status-dot{width:10px;height:10px;border-radius:50%;display:inline-block;}
+.sd-idle{background:#78909c;}.sd-run{background:var(--yellow);animation:pulse 1s infinite;}
+.sd-done{background:var(--green);}.sd-err{background:var(--red);}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+.prog-wrap{margin-top:12px;display:none;}
+.prog-phases{display:flex;gap:4px;margin-bottom:8px;}
+.prog-ph{padding:4px 10px;border-radius:4px;font-size:10px;font-weight:600;background:rgba(255,255,255,0.05);color:var(--mute);transition:all .3s;}
+.prog-ph.active{background:var(--teal);color:#fff;}
+.prog-ph.done{background:rgba(16,185,129,0.2);color:var(--green);}
+.prog-bar-outer{height:8px;background:rgba(255,255,255,0.06);border-radius:4px;overflow:hidden;}
+.prog-bar-inner{height:100%;background:linear-gradient(90deg,var(--teal),var(--blue));border-radius:4px;transition:width .3s ease;width:0%;}
+.prog-text{font-size:11px;color:var(--txt2);margin-top:6px;}
+.prog-counts{display:flex;gap:16px;margin-top:6px;font-size:11px;}
+.prog-counts span{color:var(--green);font-weight:600;}
+</style>
+</head>
+<body>
+<div class="c">
+<div class="ctrl-wrap">
+<div class="ctrl-bar">
+  <button class="cb cb-go" id="btn-start" onclick="startScan()">&#9654; TARAMAYI BAŞLAT</button>
+  <button class="cb cb-stop" id="btn-stop" onclick="stopScan()" disabled>&#9209; DURDUR</button>
+  <button class="cb cb-ref" id="btn-refresh" onclick="refreshData()">&#128260; YENİLE</button>
+  <button class="cb cb-rep" id="btn-report" onclick="showReport()">&#128202; RAPOR</button>
+  <div class="ctrl-status">
+    <span class="status-dot sd-done" id="status-dot"></span>
+    <span id="status-text">Son tarama: 2026-03-27 20:29 | Tamamlandi - 4 hisse onaylandi</span>
+  </div>
+</div>
+</div>
+<div class="hdr">
+  <h1>TRIPLE-K BIST Tam Evren Tarama Sistemi</h1>
+  <div class="sub">v5.2 | 2026-03-27 20:29 | Makro Rejim: <span class="badge b-blue">B: Enflasyonlu Buyume</span></div>
+</div>
+<div class="warn">CIFT KAYNAK: Yahoo Finance cift endpoint ile dogrulama kullaniliyor. | USD/TRY: 44.3684 | Faiz: 42.5%</div>
+<div class="sg">
+  <div class="sc"><div class="lb">BIST Evreni</div><div class="vl">690</div><div class="sb">hisse tarandi</div></div>
+  <div class="sc"><div class="lb">Dahil</div><div class="vl" style="color:var(--blue)">596</div><div class="sb">kalite gecti</div></div>
+  <div class="sc"><div class="lb">K1 YESIL</div><div class="vl" style="color:var(--green)">62</div><div class="sb">QA+VPIN</div></div>
+  <div class="sc"><div class="lb">K2 YESIL</div><div class="vl" style="color:var(--green)">24</div><div class="sb">AIA+BLM+QA+VPIN</div></div>
+  <div class="sc"><div class="lb">K3 YESIL</div><div class="vl" style="color:var(--green)">62</div><div class="sb">AlphaGPT+QA+VPIN</div></div>
+  <div class="sc"><div class="lb">Kesisim</div><div class="vl" style="color:var(--purple)">596</div><div class="sb">2/3+ onay</div></div>
+  <div class="sc"><div class="lb">ISLEM ONAYI</div><div class="vl" style="color:var(--teal)">4</div><div class="sb">3/3 + filtre ge13</div></div>
+  <div class="sc"><div class="lb">YAKINDA ONAY</div><div class="vl" style="color:var(--yellow)">496</div><div class="sb">takip listesi</div></div>
+</div>
+<div class="pn"><div class="ph">Makro Rejim</div>
+<div class="cg">
+  <div class="ci"><div class="k">TCMB Faiz</div><div class="v">42.5%</div></div>
+  <div class="ci"><div class="k">TUFE Yillik</div><div class="v">%38.0</div></div>
+  <div class="ci"><div class="k">USD/TRY</div><div class="v">44.3684</div></div>
+  <div class="ci"><div class="k">BIST100 vs SMA200</div><div class="v">Uzerinde</div></div>
+  <div class="ci"><div class="k">Avantajli Sektorler</div><div class="v">Bankalar, Enerji, Savunma, GYO</div></div>
+</div></div>
+<div class="pn"><div class="ph">ISLEM ONAYI (4)</div>
+<div class="ts"><table>
+<thead><tr><th>Ticker</th><th>Skor</th><th>K1</th><th>K2</th><th>K3</th><th>IC</th><th>VPIN</th><th>RSI</th><th>R/R</th><th>Giris</th><th>SL</th><th>TP1</th><th>TP2</th><th>TP3</th><th>Max%</th><th>Senaryo</th></tr></thead>
+<tbody>
+<tr><td><strong>FZLGY</strong></td><td><span class="tg tg-g">15/17</span></td><td><span class="tg tg-g">OK</span></td><td><span class="tg tg-g">OK</span></td><td><span class="tg tg-g">OK</span></td><td class="gp">0.1969</td><td>0.2688</td><td style="color:var(--yellow)">66.7</td><td class="gp">2.32</td><td>16.89</td><td class="rp">14.77</td><td class="gp">19.71</td><td class="gp">21.83</td><td class="gp">24.65</td><td>%1.5</td><td>76/100</td></tr>
+<tr><td><strong>NETCD</strong></td><td><span class="tg tg-g">14/17</span></td><td><span class="tg tg-g">OK</span></td><td><span class="tg tg-g">OK</span></td><td><span class="tg tg-g">OK</span></td><td class="gp">0.5343</td><td>0.3505</td><td style="color:var(--yellow)">68.3</td><td class="gp">2.32</td><td>153.38</td><td class="rp">132.17</td><td class="gp">181.67</td><td class="gp">202.88</td><td class="gp">231.17</td><td>%1.5</td><td>77/100</td></tr>
+<tr><td><strong>TDGYO</strong></td><td><span class="tg tg-g">13.5/17</span></td><td><span class="tg tg-g">OK</span></td><td><span class="tg tg-g">OK</span></td><td><span class="tg tg-g">OK</span></td><td class="gp">0.3037</td><td>0.2397</td><td style="color:var(--green)">63.1</td><td class="gp">1.74</td><td>20.28</td><td class="rp">18.37</td><td class="gp">22.2</td><td class="gp">23.63</td><td class="gp">25.55</td><td>%1.5</td><td>75/100</td></tr>
+<tr><td><strong>KTLEV</strong></td><td><span class="tg tg-g">13/17</span></td><td><span class="tg tg-g">OK</span></td><td><span class="tg tg-g">OK</span></td><td><span class="tg tg-g">OK</span></td><td class="rp">-0.1189</td><td>0.3335</td><td style="color:var(--red)">79.9</td><td class="gp">2.32</td><td>68.92</td><td class="rp">61.2</td><td class="gp">79.22</td><td class="gp">86.94</td><td class="gp">97.24</td><td>%2.5</td><td>74/100</td></tr>
+</tbody></table></div></div>
+<div class="ft">TRIPLE-K BIST Tam Evren Tarama Sistemi v5.2 | 2026-03-27</div>
+</div>
+<script>
+function startScan(){document.getElementById('btn-start').classList.add('running');document.getElementById('status-text').textContent='Tarama basliyor...';}
+function stopScan(){document.getElementById('btn-start').classList.remove('running');document.getElementById('status-text').textContent='Durduruldu';}
+function refreshData(){window.location.reload();}
+function showReport(){alert('Rapor: 4 hisse islem onayi aldi.\nFZLGY: 15/17\nNETCD: 14/17\nTDGYO: 13.5/17\nKTLEV: 13/17');}
+</script>
+</body>
+</html>
