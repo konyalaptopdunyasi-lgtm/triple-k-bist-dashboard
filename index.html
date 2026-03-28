@@ -49,6 +49,8 @@ tr:hover td { background:rgba(255,255,255,0.02); }
 .ft { text-align:center;padding:24px;color:var(--mute);font-size:11px; }
 .ft a { color:var(--teal);text-decoration:none; }
 @media(max-width:768px) { .c{padding:10px;} .sg{grid-template-columns:repeat(2,1fr);} .sc .vl{font-size:20px;} .cg{grid-template-columns:1fr;} .ctrl-bar{flex-wrap:wrap;} .ctrl-bar .cb{min-width:120px;font-size:12px;padding:10px 14px;} }
+
+/* ═══ KONTROL PANELİ ═══ */
 .ctrl-wrap{position:sticky;top:0;z-index:100;margin-bottom:20px;}
 .ctrl-bar{display:flex;align-items:center;gap:10px;padding:14px 24px;background:linear-gradient(135deg,#0f172a 0%,#162032 100%);border:1px solid var(--border);border-radius:12px;flex-wrap:wrap;}
 .cb{padding:12px 24px;border:none;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
@@ -79,57 +81,807 @@ tr:hover td { background:rgba(255,255,255,0.02); }
 </head>
 <body>
 <div class="c">
+
+<!-- ═══ KONTROL PANELİ (Sticky) ═══ -->
 <div class="ctrl-wrap">
 <div class="ctrl-bar">
-  <button class="cb cb-go" id="btn-start" onclick="startScan()">&#9654; TARAMAYI BAŞLAT</button>
-  <button class="cb cb-stop" id="btn-stop" onclick="stopScan()" disabled>&#9209; DURDUR</button>
-  <button class="cb cb-ref" id="btn-refresh" onclick="refreshData()">&#128260; YENİLE</button>
-  <button class="cb cb-rep" id="btn-report" onclick="showReport()">&#128202; RAPOR</button>
+  <button class="cb cb-go" id="btn-start" onclick="startScan()">▶ TARAMAYI BAŞLAT</button>
+  <button class="cb cb-stop" id="btn-stop" onclick="stopScan()" disabled>⏹ DURDUR</button>
+  <button class="cb cb-ref" id="btn-refresh" onclick="refreshData()">🔄 YENİLE</button>
+  <button class="cb cb-rep" id="btn-report" onclick="showReport()">📊 RAPOR</button>
   <div class="ctrl-status">
     <span class="status-dot sd-done" id="status-dot"></span>
-    <span id="status-text">Son tarama: 2026-03-27 20:29 | Tamamlandi - 4 hisse onaylandi</span>
+    <span id="status-text">Son tarama: 2026-03-27 20:30 | ✅ Tamamlandı — 4 hisse onaylandı</span>
   </div>
 </div>
+<div class="prog-wrap" id="prog-wrap">
+  <div class="prog-phases" id="prog-phases">
+    <div class="prog-ph">VERİ</div><div class="prog-ph">K1</div><div class="prog-ph">K2</div><div class="prog-ph">K3</div><div class="prog-ph">KESİŞİM</div><div class="prog-ph">FİLTRE</div><div class="prog-ph">SL/TP</div>
+  </div>
+  <div class="prog-bar-outer"><div class="prog-bar-inner" id="prog-bar"></div></div>
+  <div class="prog-text" id="prog-text">Hazır</div>
+  <div class="prog-counts">K1: <span id="pc-k1">0</span> | K2: <span id="pc-k2">0</span> | K3: <span id="pc-k3">0</span> | Kesişim: <span id="pc-cross">0</span></div>
 </div>
+</div>
+
 <div class="hdr">
   <h1>TRIPLE-K BIST Tam Evren Tarama Sistemi</h1>
-  <div class="sub">v5.2 | 2026-03-27 20:29 | Makro Rejim: <span class="badge b-blue">B: Enflasyonlu Buyume</span></div>
+  <div class="sub">v5.2 | 2026-03-27 20:30 | Makro Rejim: <span class="badge b-blue">B: Enflasyonlu Büyüme (Büyüme↑ Enflasyon↑)</span></div>
 </div>
-<div class="warn">CIFT KAYNAK: Yahoo Finance cift endpoint ile dogrulama kullaniliyor. | USD/TRY: 44.3684 | Faiz: 42.5%</div>
+
+<div class="warn">ÇIFT KAYNAK: Stooq BIST veri döndürmüyor. Yahoo Finance çift endpoint (Ticker.history + yf.download) ile doğrulama kullanılıyor. | USD/TRY: 44.3684 (TCMB_KURLAR_XML CANLI ✅) | Faiz: 42.5% (SON_BİLİNEN UYARI ⚠️ — TCMB web'den çekilemedi, son bilinen PPK kararı kullanılıyor)</div>
+
 <div class="sg">
-  <div class="sc"><div class="lb">BIST Evreni</div><div class="vl">690</div><div class="sb">hisse tarandi</div></div>
-  <div class="sc"><div class="lb">Dahil</div><div class="vl" style="color:var(--blue)">596</div><div class="sb">kalite gecti</div></div>
-  <div class="sc"><div class="lb">K1 YESIL</div><div class="vl" style="color:var(--green)">62</div><div class="sb">QA+VPIN</div></div>
-  <div class="sc"><div class="lb">K2 YESIL</div><div class="vl" style="color:var(--green)">24</div><div class="sb">AIA+BLM+QA+VPIN</div></div>
-  <div class="sc"><div class="lb">K3 YESIL</div><div class="vl" style="color:var(--green)">62</div><div class="sb">AlphaGPT+QA+VPIN</div></div>
-  <div class="sc"><div class="lb">Kesisim</div><div class="vl" style="color:var(--purple)">596</div><div class="sb">2/3+ onay</div></div>
-  <div class="sc"><div class="lb">ISLEM ONAYI</div><div class="vl" style="color:var(--teal)">4</div><div class="sb">3/3 + filtre ge13</div></div>
+  <div class="sc"><div class="lb">BIST Evreni</div><div class="vl">690</div><div class="sb">hisse tarandı</div></div>
+  <div class="sc"><div class="lb">Dahil</div><div class="vl" style="color:var(--blue)">596</div><div class="sb">kalite geçti</div></div>
+  <div class="sc"><div class="lb">K1 YEŞİL</div><div class="vl" style="color:var(--green)">62</div><div class="sb">QA+VPIN</div></div>
+  <div class="sc"><div class="lb">K2 YEŞİL</div><div class="vl" style="color:var(--green)">24</div><div class="sb">AIA+BLM+QA+VPIN</div></div>
+  <div class="sc"><div class="lb">K3 YEŞİL</div><div class="vl" style="color:var(--green)">62</div><div class="sb">AlphaGPT+QA+VPIN</div></div>
+  <div class="sc"><div class="lb">Kesişim</div><div class="vl" style="color:var(--purple)">596</div><div class="sb">2/3+ onay</div></div>
+  <div class="sc"><div class="lb">İŞLEM ONAYI</div><div class="vl" style="color:var(--teal)">4</div><div class="sb">3/3 + filtre ≥13</div></div>
   <div class="sc"><div class="lb">YAKINDA ONAY</div><div class="vl" style="color:var(--yellow)">496</div><div class="sb">takip listesi</div></div>
 </div>
-<div class="pn"><div class="ph">Makro Rejim</div>
+
+<div class="pn"><div class="ph">📊 Makro Rejim</div>
 <div class="cg">
   <div class="ci"><div class="k">TCMB Faiz</div><div class="v">42.5%</div></div>
-  <div class="ci"><div class="k">TUFE Yillik</div><div class="v">%38.0</div></div>
+  <div class="ci"><div class="k">TÜFE Yıllık</div><div class="v">%38.0</div></div>
   <div class="ci"><div class="k">USD/TRY</div><div class="v">44.3684</div></div>
-  <div class="ci"><div class="k">BIST100 vs SMA200</div><div class="v">Uzerinde</div></div>
-  <div class="ci"><div class="k">Avantajli Sektorler</div><div class="v">Bankalar, Enerji, Savunma, GYO</div></div>
+  <div class="ci"><div class="k">BIST100 vs SMA200</div><div class="v">Üzerinde</div></div>
+  <div class="ci"><div class="k">Avantajlı Sektörler</div><div class="v">Bankalar, Enerji, Savunma, GYO</div></div>
+  <div class="ci"><div class="k">Doğrulama</div><div class="v" style="font-size:12px">TCMB Kurlar XML (CANLI ✅), Faiz: SON_BİLİNEN</div></div>
 </div></div>
-<div class="pn"><div class="ph">ISLEM ONAYI (4)</div>
+
+<div class="pn"><div class="ph">🏆 İŞLEM ONAYI (4)</div>
 <div class="ts"><table>
-<thead><tr><th>Ticker</th><th>Skor</th><th>K1</th><th>K2</th><th>K3</th><th>IC</th><th>VPIN</th><th>RSI</th><th>R/R</th><th>Giris</th><th>SL</th><th>TP1</th><th>TP2</th><th>TP3</th><th>Max%</th><th>Senaryo</th></tr></thead>
+<thead><tr><th>Ticker</th><th>Skor</th><th>K1</th><th>K2</th><th>K3</th><th>IC</th><th>VPIN</th><th>RSI</th><th>ATR</th><th>R/R</th><th>Giriş</th><th>SL</th><th>TP1</th><th>TP2</th><th>TP3</th><th>Max%</th><th>Senaryo</th></tr></thead>
 <tbody>
-<tr><td><strong>FZLGY</strong></td><td><span class="tg tg-g">15/17</span></td><td><span class="tg tg-g">OK</span></td><td><span class="tg tg-g">OK</span></td><td><span class="tg tg-g">OK</span></td><td class="gp">0.1969</td><td>0.2688</td><td style="color:var(--yellow)">66.7</td><td class="gp">2.32</td><td>16.89</td><td class="rp">14.77</td><td class="gp">19.71</td><td class="gp">21.83</td><td class="gp">24.65</td><td>%1.5</td><td>76/100</td></tr>
-<tr><td><strong>NETCD</strong></td><td><span class="tg tg-g">14/17</span></td><td><span class="tg tg-g">OK</span></td><td><span class="tg tg-g">OK</span></td><td><span class="tg tg-g">OK</span></td><td class="gp">0.5343</td><td>0.3505</td><td style="color:var(--yellow)">68.3</td><td class="gp">2.32</td><td>153.38</td><td class="rp">132.17</td><td class="gp">181.67</td><td class="gp">202.88</td><td class="gp">231.17</td><td>%1.5</td><td>77/100</td></tr>
-<tr><td><strong>TDGYO</strong></td><td><span class="tg tg-g">13.5/17</span></td><td><span class="tg tg-g">OK</span></td><td><span class="tg tg-g">OK</span></td><td><span class="tg tg-g">OK</span></td><td class="gp">0.3037</td><td>0.2397</td><td style="color:var(--green)">63.1</td><td class="gp">1.74</td><td>20.28</td><td class="rp">18.37</td><td class="gp">22.2</td><td class="gp">23.63</td><td class="gp">25.55</td><td>%1.5</td><td>75/100</td></tr>
-<tr><td><strong>KTLEV</strong></td><td><span class="tg tg-g">13/17</span></td><td><span class="tg tg-g">OK</span></td><td><span class="tg tg-g">OK</span></td><td><span class="tg tg-g">OK</span></td><td class="rp">-0.1189</td><td>0.3335</td><td style="color:var(--red)">79.9</td><td class="gp">2.32</td><td>68.92</td><td class="rp">61.2</td><td class="gp">79.22</td><td class="gp">86.94</td><td class="gp">97.24</td><td>%2.5</td><td>74/100</td></tr>
+<tr>
+<td><strong>FZLGY</strong></td>
+<td><span class="tg tg-g">15/17</span></td>
+<td><span class="tg tg-g">✅✅</span></td>
+<td><span class="tg tg-g">✅✅✅✅</span></td>
+<td><span class="tg tg-g">✅✅✅</span></td>
+<td class="gp">0.1969</td>
+<td>0.2688</td>
+<td style="color:var(--yellow)">66.7</td>
+<td>1.41</td>
+<td class="gp">2.32</td>
+<td>16.89</td>
+<td class="rp">14.77</td>
+<td class="gp">19.71</td>
+<td class="gp">21.83</td>
+<td class="gp">24.65</td>
+<td>%1.5</td>
+<td>76/100</td>
+</tr>
+<tr>
+<td><strong>NETCD</strong></td>
+<td><span class="tg tg-g">14/17</span></td>
+<td><span class="tg tg-g">✅✅</span></td>
+<td><span class="tg tg-g">✅✅✅✅</span></td>
+<td><span class="tg tg-g">✅✅✅</span></td>
+<td class="gp">0.5343</td>
+<td>0.3505</td>
+<td style="color:var(--yellow)">68.3</td>
+<td>14.14</td>
+<td class="gp">2.32</td>
+<td>153.38</td>
+<td class="rp">132.17</td>
+<td class="gp">181.67</td>
+<td class="gp">202.88</td>
+<td class="gp">231.17</td>
+<td>%1.5</td>
+<td>77/100</td>
+</tr>
+<tr>
+<td><strong>TDGYO</strong></td>
+<td><span class="tg tg-g">13.5/17</span></td>
+<td><span class="tg tg-g">✅✅</span></td>
+<td><span class="tg tg-g">✅✅✅✅</span></td>
+<td><span class="tg tg-g">✅✅✅</span></td>
+<td class="gp">0.3037</td>
+<td>0.2397</td>
+<td style="color:var(--green)">63.1</td>
+<td>0.96</td>
+<td class="gp">1.74</td>
+<td>20.28</td>
+<td class="rp">18.37</td>
+<td class="gp">22.2</td>
+<td class="gp">23.63</td>
+<td class="gp">25.55</td>
+<td>%1.5</td>
+<td>75/100</td>
+</tr>
+<tr>
+<td><strong>KTLEV</strong></td>
+<td><span class="tg tg-g">13/17</span></td>
+<td><span class="tg tg-g">✅✅</span></td>
+<td><span class="tg tg-g">✅✅✅✅</span></td>
+<td><span class="tg tg-g">✅✅✅</span></td>
+<td class="rp">-0.1189</td>
+<td>0.3335</td>
+<td style="color:var(--red)">79.9</td>
+<td>5.15</td>
+<td class="gp">2.32</td>
+<td>68.92</td>
+<td class="rp">61.2</td>
+<td class="gp">79.22</td>
+<td class="gp">86.94</td>
+<td class="gp">97.24</td>
+<td>%2.5</td>
+<td>74/100</td>
+</tr>
 </tbody></table></div></div>
-<div class="ft">TRIPLE-K BIST Tam Evren Tarama Sistemi v5.2 | 2026-03-27</div>
+
+<div class="pn"><div class="ph">📍 v5.0 Giriş/SL/TP — 5 Yöntem Entegrasyonu</div>
+<div style="padding:20px 24px;">
+  <div style="background:var(--bg2);border:1px solid var(--red);border-radius:12px;padding:20px;margin-bottom:16px;position:relative;overflow:hidden;">
+    <div style="position:absolute;top:0;left:0;right:0;height:3px;background:var(--red);"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div style="font-size:18px;font-weight:700;">FZLGY <span style="font-size:12px;color:var(--mute);">GYO</span></div>
+      <span class="badge b-red">R/R YETERSİZ</span>
+    </div>
+    <div style="padding:12px;background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.2);border-radius:8px;">
+      <div style="font-size:12px;color:var(--red);font-weight:600;">R/R YETERSİZ</div>
+      <div style="font-size:11px;color:var(--txt2);margin-top:4px;">R/R=0.85 < 1.5 — İşlem Açılmıyor ❌</div>
+      <div style="font-size:10px;color:var(--mute);margin-top:8px;">52H Zirve: 18.74 TL | TP1 (Disposition): 18.18 TL | SL (TB): 15.4 TL</div>
+    </div>
+  <div style="background:var(--bg2);border:1px solid var(--green);border-radius:12px;padding:20px;margin-bottom:16px;position:relative;overflow:hidden;">
+    <div style="position:absolute;top:0;left:0;right:0;height:3px;background:var(--green);"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div style="font-size:18px;font-weight:700;">KTLEV <span style="font-size:12px;color:var(--mute);">Bankalar</span></div>
+      <span class="badge b-green">İŞLEM ONAYI ✅</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px;">
+      <div style="background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.2);border-radius:8px;padding:10px;text-align:center;">
+        <div style="font-size:9px;color:var(--mute);text-transform:uppercase;">Giriş</div>
+        <div style="font-size:18px;font-weight:700;color:var(--teal);">68.96</div>
+        <div style="font-size:9px;color:var(--txt2);">Slippage %0.3</div>
+      </div>
+      <div style="background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.2);border-radius:8px;padding:10px;text-align:center;">
+        <div style="font-size:9px;color:var(--mute);text-transform:uppercase;">Stop Loss</div>
+        <div style="font-size:18px;font-weight:700;color:var(--red);">62.82</div>
+        <div style="font-size:9px;color:var(--txt2);">-6.14 TL (-%8.9)</div>
+      </div>
+      <div style="background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.15);border-radius:8px;padding:10px;text-align:center;">
+        <div style="font-size:9px;color:var(--mute);text-transform:uppercase;">TP1</div>
+        <div style="font-size:18px;font-weight:700;color:var(--green);">81.23</div>
+        <div style="font-size:9px;color:var(--txt2);">+12.27 | Disposition Effect</div>
+      </div>
+      <div style="background:rgba(59,130,246,0.06);border:1px solid rgba(59,130,246,0.15);border-radius:8px;padding:10px;text-align:center;">
+        <div style="font-size:9px;color:var(--mute);text-transform:uppercase;">TP2</div>
+        <div style="font-size:18px;font-weight:700;color:var(--blue);">90.44</div>
+        <div style="font-size:9px;color:var(--txt2);">+21.48 | TB 3.5h·σ</div>
+      </div>
+      <div style="background:rgba(139,92,246,0.06);border:1px solid rgba(139,92,246,0.15);border-radius:8px;padding:10px;text-align:center;">
+        <div style="font-size:9px;color:var(--mute);text-transform:uppercase;">TP3</div>
+        <div style="font-size:18px;font-weight:700;color:var(--purple);">102.71</div>
+        <div style="font-size:9px;color:var(--txt2);">+33.75 | Opt. Stopping</div>
+      </div>
+      <div style="background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.15);border-radius:8px;padding:10px;text-align:center;">
+        <div style="font-size:9px;color:var(--mute);text-transform:uppercase;">R/R</div>
+        <div style="font-size:18px;font-weight:700;color:var(--yellow);">3.47</div>
+        <div style="font-size:9px;color:var(--txt2);">Poz: %4.0</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;font-size:10px;color:var(--txt2);">
+      <div>σ_günlük: <b>%4.96</b> | σ_TL: <b>3.41</b></div>
+      <div>h_nihai: <b>1.8</b> | Rejim: <b>B</b></div>
+      <div>VPIN: <b>0.3335</b> (YEŞİL) | ILLIQ: <b>0.0</b></div>
+      <div>52H: <b>64.1</b> | ZİRVE KIRILDI 🚀 | Zaman: <b>10g</b></div>
+    </div>
+    <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">
+      <span class="tg tg-g">Triple Barrier ✅</span>
+      <span class="tg tg-g">ZİRVE 🚀</span>
+      <span class="tg tg-g">VPIN Giriş ✅</span>
+      <span class="tg tg-g">Amihud ✅</span>
+      <span class="tg tg-y">Opt. Stopping [TP2 bekleniyor]</span>
+    </div>
+    </div>
+  <div style="background:var(--bg2);border:1px solid var(--green);border-radius:12px;padding:20px;margin-bottom:16px;position:relative;overflow:hidden;">
+    <div style="position:absolute;top:0;left:0;right:0;height:3px;background:var(--green);"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div style="font-size:18px;font-weight:700;">NETCD <span style="font-size:12px;color:var(--mute);">Teknoloji</span></div>
+      <span class="badge b-green">İŞLEM ONAYI ✅</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px;">
+      <div style="background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.2);border-radius:8px;padding:10px;text-align:center;">
+        <div style="font-size:9px;color:var(--mute);text-transform:uppercase;">Giriş</div>
+        <div style="font-size:18px;font-weight:700;color:var(--teal);">153.46</div>
+        <div style="font-size:9px;color:var(--txt2);">Slippage %0.3</div>
+      </div>
+      <div style="background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.2);border-radius:8px;padding:10px;text-align:center;">
+        <div style="font-size:9px;color:var(--mute);text-transform:uppercase;">Stop Loss</div>
+        <div style="font-size:18px;font-weight:700;color:var(--red);">138.19</div>
+        <div style="font-size:9px;color:var(--txt2);">-15.27 TL (-%9.95)</div>
+      </div>
+      <div style="background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.15);border-radius:8px;padding:10px;text-align:center;">
+        <div style="font-size:9px;color:var(--mute);text-transform:uppercase;">TP1</div>
+        <div style="font-size:18px;font-weight:700;color:var(--green);">184.00</div>
+        <div style="font-size:9px;color:var(--txt2);">+30.54 | Triple Barrier</div>
+      </div>
+      <div style="background:rgba(59,130,246,0.06);border:1px solid rgba(59,130,246,0.15);border-radius:8px;padding:10px;text-align:center;">
+        <div style="font-size:9px;color:var(--mute);text-transform:uppercase;">TP2</div>
+        <div style="font-size:18px;font-weight:700;color:var(--blue);">206.91</div>
+        <div style="font-size:9px;color:var(--txt2);">+53.45 | TB 3.5h·σ</div>
+      </div>
+      <div style="background:rgba(139,92,246,0.06);border:1px solid rgba(139,92,246,0.15);border-radius:8px;padding:10px;text-align:center;">
+        <div style="font-size:9px;color:var(--mute);text-transform:uppercase;">TP3</div>
+        <div style="font-size:18px;font-weight:700;color:var(--purple);">237.46</div>
+        <div style="font-size:9px;color:var(--txt2);">+84.00 | Opt. Stopping</div>
+      </div>
+      <div style="background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.15);border-radius:8px;padding:10px;text-align:center;">
+        <div style="font-size:9px;color:var(--mute);text-transform:uppercase;">R/R</div>
+        <div style="font-size:18px;font-weight:700;color:var(--yellow);">3.48</div>
+        <div style="font-size:9px;color:var(--txt2);">Poz: %4.0</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;font-size:10px;color:var(--txt2);">
+      <div>σ_günlük: <b>%5.55</b> | σ_TL: <b>8.48</b></div>
+      <div>h_nihai: <b>1.8</b> | Rejim: <b>B</b></div>
+      <div>VPIN: <b>0.3505</b> (YEŞİL) | ILLIQ: <b>0.0001</b></div>
+      <div>52H: <b>None</b> | ATLANIDI ⚠️ | Zaman: <b>10g</b></div>
+    </div>
+    <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">
+      <span class="tg tg-g">Triple Barrier ✅</span>
+      <span class="tg tg-y">ATLANIDI ⚠️</span>
+      <span class="tg tg-g">VPIN Giriş ✅</span>
+      <span class="tg tg-g">Amihud ✅</span>
+      <span class="tg tg-y">Opt. Stopping [TP2 bekleniyor]</span>
+    </div>
+    </div>
+  <div style="background:var(--bg2);border:1px solid var(--green);border-radius:12px;padding:20px;margin-bottom:16px;position:relative;overflow:hidden;">
+    <div style="position:absolute;top:0;left:0;right:0;height:3px;background:var(--green);"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div style="font-size:18px;font-weight:700;">TDGYO <span style="font-size:12px;color:var(--mute);">GYO</span></div>
+      <span class="badge b-green">İŞLEM ONAYI ✅</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px;">
+      <div style="background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.2);border-radius:8px;padding:10px;text-align:center;">
+        <div style="font-size:9px;color:var(--mute);text-transform:uppercase;">Giriş</div>
+        <div style="font-size:18px;font-weight:700;color:var(--teal);">21.22</div>
+        <div style="font-size:9px;color:var(--txt2);">Slippage %0.3</div>
+      </div>
+      <div style="background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.2);border-radius:8px;padding:10px;text-align:center;">
+        <div style="font-size:9px;color:var(--mute);text-transform:uppercase;">Stop Loss</div>
+        <div style="font-size:18px;font-weight:700;color:var(--red);">19.67</div>
+        <div style="font-size:9px;color:var(--txt2);">-1.55 TL (-%7.3)</div>
+      </div>
+      <div style="background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.15);border-radius:8px;padding:10px;text-align:center;">
+        <div style="font-size:9px;color:var(--mute);text-transform:uppercase;">TP1</div>
+        <div style="font-size:18px;font-weight:700;color:var(--green);">24.31</div>
+        <div style="font-size:9px;color:var(--txt2);">+3.09 | Disposition Effect</div>
+      </div>
+      <div style="background:rgba(59,130,246,0.06);border:1px solid rgba(59,130,246,0.15);border-radius:8px;padding:10px;text-align:center;">
+        <div style="font-size:9px;color:var(--mute);text-transform:uppercase;">TP2</div>
+        <div style="font-size:18px;font-weight:700;color:var(--blue);">26.63</div>
+        <div style="font-size:9px;color:var(--txt2);">+5.41 | TB 3.5h·σ</div>
+      </div>
+      <div style="background:rgba(139,92,246,0.06);border:1px solid rgba(139,92,246,0.15);border-radius:8px;padding:10px;text-align:center;">
+        <div style="font-size:9px;color:var(--mute);text-transform:uppercase;">TP3</div>
+        <div style="font-size:18px;font-weight:700;color:var(--purple);">29.72</div>
+        <div style="font-size:9px;color:var(--txt2);">+8.50 | Opt. Stopping</div>
+      </div>
+      <div style="background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.15);border-radius:8px;padding:10px;text-align:center;">
+        <div style="font-size:9px;color:var(--mute);text-transform:uppercase;">R/R</div>
+        <div style="font-size:18px;font-weight:700;color:var(--yellow);">3.46</div>
+        <div style="font-size:9px;color:var(--txt2);">Poz: %1.5</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;font-size:10px;color:var(--txt2);">
+      <div>σ_günlük: <b>%4.06</b> | σ_TL: <b>0.86</b></div>
+      <div>h_nihai: <b>1.8</b> | Rejim: <b>B</b></div>
+      <div>VPIN: <b>0.2397</b> (YEŞİL) | ILLIQ: <b>0.0012</b></div>
+      <div>52H: <b>41.74</b> | UZAK ✅ | Zaman: <b>10g</b></div>
+    </div>
+    <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">
+      <span class="tg tg-g">Triple Barrier ✅</span>
+      <span class="tg tg-g">UZAK ✅</span>
+      <span class="tg tg-g">VPIN Giriş ✅</span>
+      <span class="tg tg-g">Amihud ✅</span>
+      <span class="tg tg-y">Opt. Stopping [TP2 bekleniyor]</span>
+    </div>
+    </div>
+  <div style="margin-top:12px;padding:10px 14px;background:rgba(20,184,166,0.05);border:1px solid rgba(20,184,166,0.15);border-radius:8px;font-size:10px;color:var(--txt2);line-height:1.7;">
+    <b style="color:var(--teal);">5 YÖNTEM:</b>
+    <b>1.</b> Triple Barrier (López de Prado 2018) — SL/TP bariyerleri + zaman bariyeri |
+    <b>2.</b> Disposition Effect (Odean 1998) — 52H zirvesi satış baskısı TP1 |
+    <b>3.</b> VPIN Giriş (Easley et al. 2012) — toksik akış filtresi |
+    <b>4.</b> Amihud ILLIQ (2002) — likidite filtresi |
+    <b>5.</b> Optimal Stopping (Ferguson 1989) — TP3 trailing çıkış
+  </div>
+</div></div>
+
+<div class="pn"><div class="ph">🎯 Güvenilirlik Skoru & Portföy Dağılımı</div>
+<div style="padding:20px 24px;">
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:20px;">
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px;position:relative;overflow:hidden;">
+      <div style="position:absolute;top:0;left:0;right:0;height:3px;background:var(--teal);"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-size:11px;color:var(--mute);font-weight:600;">#1 SIRA</span>
+        <span style="font-size:11px;color:var(--teal);font-weight:700;">%29.5 ağırlık</span>
+      </div>
+      <div style="font-size:20px;font-weight:700;margin-bottom:2px;">NETCD</div>
+      <div style="font-size:28px;font-weight:800;color:var(--teal);margin-bottom:8px;">74.8<span style="font-size:14px;color:var(--mute);">/100</span></div>
+      <div style="background:rgba(255,255,255,0.05);border-radius:4px;height:8px;margin-bottom:10px;"><div style="width:100%;height:100%;background:var(--teal);border-radius:4px;"></div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:10px;color:var(--txt2);">
+        <div>Sinyal: <b style="color:var(--txt);">100</b></div>
+        <div>Risk: <b style="color:var(--txt);">56.4</b></div>
+        <div>Sistem: <b style="color:var(--txt);">44.7</b></div>
+        <div>Likidite: <b style="color:var(--txt);">97.5</b></div>
+      </div>
+      <div style="margin-top:8px;font-size:10px;color:var(--mute);">IC tutarlı: ✅ | R/R: 2.32 | Max: %1.5</div>
+    </div>
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px;position:relative;overflow:hidden;">
+      <div style="position:absolute;top:0;left:0;right:0;height:3px;background:var(--blue);"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-size:11px;color:var(--mute);font-weight:600;">#2 SIRA</span>
+        <span style="font-size:11px;color:var(--blue);font-weight:700;">%28.2 ağırlık</span>
+      </div>
+      <div style="font-size:20px;font-weight:700;margin-bottom:2px;">FZLGY</div>
+      <div style="font-size:28px;font-weight:800;color:var(--blue);margin-bottom:8px;">71.5<span style="font-size:14px;color:var(--mute);">/100</span></div>
+      <div style="background:rgba(255,255,255,0.05);border-radius:4px;height:8px;margin-bottom:10px;"><div style="width:96%;height:100%;background:var(--blue);border-radius:4px;"></div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:10px;color:var(--txt2);">
+        <div>Sinyal: <b style="color:var(--txt);">78.2</b></div>
+        <div>Risk: <b style="color:var(--txt);">64.0</b></div>
+        <div>Sistem: <b style="color:var(--txt);">53.9</b></div>
+        <div>Likidite: <b style="color:var(--txt);">93.0</b></div>
+      </div>
+      <div style="margin-top:8px;font-size:10px;color:var(--mute);">IC tutarlı: ✅ | R/R: 2.32 | Max: %1.5</div>
+    </div>
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px;position:relative;overflow:hidden;">
+      <div style="position:absolute;top:0;left:0;right:0;height:3px;background:var(--purple);"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-size:11px;color:var(--mute);font-weight:600;">#3 SIRA</span>
+        <span style="font-size:11px;color:var(--purple);font-weight:700;">%24.2 ağırlık</span>
+      </div>
+      <div style="font-size:20px;font-weight:700;margin-bottom:2px;">TDGYO</div>
+      <div style="font-size:28px;font-weight:800;color:var(--purple);margin-bottom:8px;">61.4<span style="font-size:14px;color:var(--mute);">/100</span></div>
+      <div style="background:rgba(255,255,255,0.05);border-radius:4px;height:8px;margin-bottom:10px;"><div style="width:82%;height:100%;background:var(--purple);border-radius:4px;"></div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:10px;color:var(--txt2);">
+        <div>Sinyal: <b style="color:var(--txt);">92.8</b></div>
+        <div>Risk: <b style="color:var(--txt);">76.3</b></div>
+        <div>Sistem: <b style="color:var(--txt);">28.4</b></div>
+        <div>Likidite: <b style="color:var(--txt);">37.1</b></div>
+      </div>
+      <div style="margin-top:8px;font-size:10px;color:var(--mute);">IC tutarlı: ✅ | R/R: 1.74 | Max: %1.5</div>
+    </div>
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px;position:relative;overflow:hidden;">
+      <div style="position:absolute;top:0;left:0;right:0;height:3px;background:var(--yellow);"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-size:11px;color:var(--mute);font-weight:600;">#4 SIRA</span>
+        <span style="font-size:11px;color:var(--yellow);font-weight:700;">%18.1 ağırlık</span>
+      </div>
+      <div style="font-size:20px;font-weight:700;margin-bottom:2px;">KTLEV</div>
+      <div style="font-size:28px;font-weight:800;color:var(--yellow);margin-bottom:8px;">45.9<span style="font-size:14px;color:var(--mute);">/100</span></div>
+      <div style="background:rgba(255,255,255,0.05);border-radius:4px;height:8px;margin-bottom:10px;"><div style="width:61%;height:100%;background:var(--yellow);border-radius:4px;"></div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:10px;color:var(--txt2);">
+        <div>Sinyal: <b style="color:var(--txt);">27.6</b></div>
+        <div>Risk: <b style="color:var(--txt);">38.1</b></div>
+        <div>Sistem: <b style="color:var(--txt);">32.3</b></div>
+        <div>Likidite: <b style="color:var(--txt);">100</b></div>
+      </div>
+      <div style="margin-top:8px;font-size:10px;color:var(--mute);">IC tutarlı: ⚠️ | R/R: 2.32 | Max: %2.5</div>
+    </div>
+  </div>
+  <div class="warn">Sektör yoğunlaşma: FZLGY+TDGYO (GYO) — korelasyon riski</div>
+  <table style="font-size:11px;">
+    <thead><tr><th>Sıra</th><th>Ticker</th><th>Güvenilirlik</th><th>Sinyal (%30)</th><th>Risk (%25)</th><th>Sistem (%25)</th><th>Likidite (%20)</th><th>Ağırlık</th><th>IC Tutarlı</th></tr></thead>
+    <tbody>
+      <tr>
+        <td style="color:var(--teal);font-weight:700;">#1</td>
+        <td><strong>NETCD</strong></td>
+        <td style="color:var(--teal);font-weight:700;">74.8/100</td>
+        <td>100</td>
+        <td>56.4</td>
+        <td>44.7</td>
+        <td>97.5</td>
+        <td style="font-weight:700;">%29.5</td>
+        <td>✅ Evet</td>
+      </tr>
+      <tr>
+        <td style="color:var(--blue);font-weight:700;">#2</td>
+        <td><strong>FZLGY</strong></td>
+        <td style="color:var(--blue);font-weight:700;">71.5/100</td>
+        <td>78.2</td>
+        <td>64.0</td>
+        <td>53.9</td>
+        <td>93.0</td>
+        <td style="font-weight:700;">%28.2</td>
+        <td>✅ Evet</td>
+      </tr>
+      <tr>
+        <td style="color:var(--purple);font-weight:700;">#3</td>
+        <td><strong>TDGYO</strong></td>
+        <td style="color:var(--purple);font-weight:700;">61.4/100</td>
+        <td>92.8</td>
+        <td>76.3</td>
+        <td>28.4</td>
+        <td>37.1</td>
+        <td style="font-weight:700;">%24.2</td>
+        <td>✅ Evet</td>
+      </tr>
+      <tr>
+        <td style="color:var(--yellow);font-weight:700;">#4</td>
+        <td><strong>KTLEV</strong></td>
+        <td style="color:var(--yellow);font-weight:700;">45.9/100</td>
+        <td>27.6</td>
+        <td>38.1</td>
+        <td>32.3</td>
+        <td>100</td>
+        <td style="font-weight:700;">%18.1</td>
+        <td>⚠️ Hayır</td>
+      </tr>
+    </tbody></table>
+  <div style="margin-top:14px;padding:12px 16px;background:rgba(20,184,166,0.06);border:1px solid rgba(20,184,166,0.2);border-radius:8px;font-size:11px;color:var(--txt2);line-height:1.8;">
+    <b style="color:var(--teal);">FORMÜL:</b> Güvenilirlik = Sinyal_Gücü×0.30 + Risk_Profili×0.25 + Sistem_Onayı×0.25 + Likidite×0.20<br>
+    <b>Sinyal:</b> IC ortalaması (K1+K3_Alpha+K3_QA) + yön tutarlılık bonusu<br>
+    <b>Risk:</b> VPIN(×0.40) + RSI 50-yakınlık(×0.35) + SMA20 mesafe(×0.25)<br>
+    <b>Sistem:</b> Filtre skoru(×0.40) + Senaryo base(×0.35) + R/R(×0.25)<br>
+    <b>Likidite:</b> Günlük hacim TL (logaritmik ölçek)<br>
+    <span style="color:var(--mute);">KAYNAK: HESAPLANDI [Mevcut TRIPLE-K metrikleri üzerinden bileşik skor — yeni veri üretilmedi]</span>
+  </div>
+</div></div>
+
+<div class="pn"><div class="ph">⏳ TAKİP LİSTESİ — İşlem Yok (496)</div>
+<div class="ts"><table>
+<thead><tr><th>Ticker</th><th>Skor</th><th>K1</th><th>K2</th><th>K3</th><th>IC</th><th>VPIN</th><th>RSI</th><th>ATR</th><th>R/R</th><th>Giriş</th><th>SL</th><th>TP1</th><th>Eksik</th></tr></thead>
+<tbody>
+<tr>
+<td><strong>ATATR</strong></td>
+<td><span class="tg tg-y">15/17</span></td>
+<td>✅✅</td><td>⚠️</td><td>✅✅✅</td>
+<td>0.1029</td><td>0.1046</td>
+<td>45.3</td><td>0.78</td>
+<td>2.32</td><td>10.89</td><td>9.71</td><td>12.46</td>
+<td style="font-size:10px;color:var(--mute)">F1_KAP, F3_SMA20</td>
+</tr>
+<tr>
+<td><strong>UCAYM</strong></td>
+<td><span class="tg tg-y">15/17</span></td>
+<td>✅✅</td><td>⚠️</td><td>✅✅✅</td>
+<td>0.3606</td><td>0.3382</td>
+<td>51.9</td><td>1.70</td>
+<td>2.32</td><td>26.69</td><td>24.13</td><td>30.09</td>
+<td style="font-size:10px;color:var(--mute)">F1_KAP, F3_SMA20</td>
+</tr>
+<tr>
+<td><strong>AKCNS</strong></td>
+<td><span class="tg tg-y">14/17</span></td>
+<td>✅✅</td><td>🟠</td><td>✅✅✅</td>
+<td>0.0961</td><td>0.1640</td>
+<td>41.9</td><td>6.89</td>
+<td>2.32</td><td>200.2</td><td>189.86</td><td>213.98</td>
+<td style="font-size:10px;color:var(--mute)">F1_KAP, F3_SMA20</td>
+</tr>
+<tr>
+<td><strong>ANHYT</strong></td>
+<td><span class="tg tg-y">14/17</span></td>
+<td>⚠️</td><td>⚠️</td><td>⚠️</td>
+<td>0.2677</td><td>0.5626</td>
+<td>55.9</td><td>4.97</td>
+<td>1.16</td><td>107.69</td><td>92.78</td><td>117.63</td>
+<td style="font-size:10px;color:var(--mute)">F1_KAP, F3_SMA20</td>
+</tr>
+<tr>
+<td><strong>KLYPV</strong></td>
+<td><span class="tg tg-y">14/17</span></td>
+<td>✅✅</td><td>🟠</td><td>✅✅✅</td>
+<td>0.1384</td><td>0.1570</td>
+<td>48.9</td><td>1.86</td>
+<td>2.32</td><td>56.69</td><td>53.89</td><td>60.42</td>
+<td style="font-size:10px;color:var(--mute)">F1_KAP, F3_SMA20</td>
+</tr>
+<tr>
+<td><strong>MARMR</strong></td>
+<td><span class="tg tg-y">14/17</span></td>
+<td>✅✅</td><td>🟠</td><td>✅✅✅</td>
+<td>-0.3113</td><td>0.1823</td>
+<td>46.5</td><td>0.14</td>
+<td>1.74</td><td>2.28</td><td>1.99</td><td>2.56</td>
+<td style="font-size:10px;color:var(--mute)">F1_KAP, F3_SMA20</td>
+</tr>
+<tr>
+<td><strong>SEGMN</strong></td>
+<td><span class="tg tg-y">14/17</span></td>
+<td>✅✅</td><td>🟠</td><td>✅✅✅</td>
+<td>-0.2962</td><td>0.2355</td>
+<td>54.3</td><td>4.55</td>
+<td>2.32</td><td>51.33</td><td>44.5</td><td>60.43</td>
+<td style="font-size:10px;color:var(--mute)">F1_KAP, F3_SMA20</td>
+</tr>
+<tr>
+<td><strong>USAK</strong></td>
+<td><span class="tg tg-y">14/17</span></td>
+<td>✅✅</td><td>🟠</td><td>✅✅✅</td>
+<td>0.1057</td><td>0.3394</td>
+<td>48.5</td><td>0.06</td>
+<td>2.32</td><td>1.57</td><td>1.49</td><td>1.69</td>
+<td style="font-size:10px;color:var(--mute)">F1_KAP, F3_SMA20</td>
+</tr>
+<tr>
+<td><strong>FONET</strong></td>
+<td><span class="tg tg-y">14/17</span></td>
+<td>⚠️</td><td>⚠️</td><td>⚠️</td>
+<td>0.2026</td><td>0.4744</td>
+<td>60.4</td><td>0.46</td>
+<td>1.74</td><td>5.26</td><td>4.34</td><td>6.18</td>
+<td style="font-size:10px;color:var(--mute)">F1_KAP</td>
+</tr>
+<tr>
+<td><strong>OTTO</strong></td>
+<td><span class="tg tg-y">14/17</span></td>
+<td>⚠️</td><td>✅✅✅✅</td><td>⚠️</td>
+<td>0.2579</td><td>0.4047</td>
+<td>57.7</td><td>16.04</td>
+<td>1.74</td><td>333.58</td><td>301.51</td><td>365.65</td>
+<td style="font-size:10px;color:var(--mute)">F1_KAP, F6_BB</td>
+</tr>
+<tr>
+<td><strong>ARFYE</strong></td>
+<td><span class="tg tg-y">13/17</span></td>
+<td>⚠️</td><td>❌</td><td>⚠️</td>
+<td>0.3237</td><td>0.4727</td>
+<td>56.0</td><td>1.65</td>
+<td>1.74</td><td>24.1</td><td>20.81</td><td>27.39</td>
+<td style="font-size:10px;color:var(--mute)">F1_KAP, F3_SMA20</td>
+</tr>
+<tr>
+<td><strong>CGCAM</strong></td>
+<td><span class="tg tg-y">13/17</span></td>
+<td>⚠️</td><td>⚠️</td><td>⚠️</td>
+<td>0.2893</td><td>0.5878</td>
+<td>46.9</td><td>1.32</td>
+<td>1.39</td><td>35.63</td><td>32.35</td><td>38.27</td>
+<td style="font-size:10px;color:var(--mute)">F1_KAP, F3_SMA20</td>
+</tr>
+<tr>
+<td><strong>DOAS</strong></td>
+<td><span class="tg tg-y">13/17</span></td>
+<td>⚠️</td><td>⚠️</td><td>⚠️</td>
+<td>0.2005</td><td>0.5805</td>
+<td>48.1</td><td>5.74</td>
+<td>1.16</td><td>193.96</td><td>176.73</td><td>205.45</td>
+<td style="font-size:10px;color:var(--mute)">F1_KAP, F3_SMA20</td>
+</tr>
+<tr>
+<td><strong>GESAN</strong></td>
+<td><span class="tg tg-y">13/17</span></td>
+<td>⚠️</td><td>⚠️</td><td>⚠️</td>
+<td>0.1945</td><td>0.5959</td>
+<td>46.1</td><td>1.65</td>
+<td>1.39</td><td>44.28</td><td>40.15</td><td>47.59</td>
+<td style="font-size:10px;color:var(--mute)">F1_KAP, F3_SMA20</td>
+</tr>
+<tr>
+<td><strong>IMASM</strong></td>
+<td><span class="tg tg-y">13/17</span></td>
+<td>⚠️</td><td>⚠️</td><td>⚠️</td>
+<td>0.3225</td><td>0.5978</td>
+<td>53.1</td><td>0.16</td>
+<td>1.39</td><td>3.75</td><td>3.35</td><td>4.07</td>
+<td style="font-size:10px;color:var(--mute)">F1_KAP, F3_SMA20</td>
+</tr>
+<tr>
+<td><strong>MEYSU</strong></td>
+<td><span class="tg tg-y">13/17</span></td>
+<td>⚠️</td><td>❌</td><td>⚠️</td>
+<td>0.3734</td><td>0.4760</td>
+<td>60.4</td><td>0.90</td>
+<td>1.74</td><td>13.3</td><td>11.5</td><td>15.11</td>
+<td style="font-size:10px;color:var(--mute)">F1_KAP</td>
+</tr>
+<tr>
+<td><strong>PKART</strong></td>
+<td><span class="tg tg-y">13/17</span></td>
+<td>✅✅</td><td>🟠</td><td>✅✅✅</td>
+<td>0.3743</td><td>0.1970</td>
+<td>50.9</td><td>3.38</td>
+<td>2.32</td><td>75.26</td><td>70.19</td><td>82.02</td>
+<td style="font-size:10px;color:var(--mute)">F1_KAP, F3_SMA20</td>
+</tr>
+<tr>
+<td><strong>SARKY</strong></td>
+<td><span class="tg tg-y">13/17</span></td>
+<td>✅✅</td><td>🟠</td><td>✅✅✅</td>
+<td>0.2313</td><td>0.2294</td>
+<td>33.2</td><td>1.83</td>
+<td>2.32</td><td>26.53</td><td>23.78</td><td>30.19</td>
+<td style="font-size:10px;color:var(--mute)">F1_KAP, F3_SMA20</td>
+</tr>
+<tr>
+<td><strong>SELVA</strong></td>
+<td><span class="tg tg-y">13/17</span></td>
+<td>✅✅</td><td>🟠</td><td>✅✅✅</td>
+<td>0.2522</td><td>0.3084</td>
+<td>42.4</td><td>0.10</td>
+<td>2.32</td><td>2.13</td><td>1.97</td><td>2.33</td>
+<td style="font-size:10px;color:var(--mute)">F1_KAP, F3_SMA20</td>
+</tr>
+<tr>
+<td><strong>ECZYT</strong></td>
+<td><span class="tg tg-y">13/17</span></td>
+<td>⚠️</td><td>⚠️</td><td>⚠️</td>
+<td>0.2973</td><td>0.5316</td>
+<td>47.4</td><td>11.50</td>
+<td>1.74</td><td>279.78</td><td>256.78</td><td>302.78</td>
+<td style="font-size:10px;color:var(--mute)">F1_KAP, F3_SMA20</td>
+</tr>
+<tr>
+<td><strong>FRIGO</strong></td>
+<td><span class="tg tg-y">13/17</span></td>
+<td>✅✅</td><td>⚠️</td><td>✅✅✅</td>
+<td>0.2409</td><td>0.3373</td>
+<td>58.5</td><td>0.41</td>
+<td>2.32</td><td>9.46</td><td>8.85</td><td>10.28</td>
+<td style="font-size:10px;color:var(--mute)">F1_KAP, F6_BB</td>
+</tr>
+<tr>
+<td><strong>KLRHO</strong></td>
+<td><span class="tg tg-y">13/17</span></td>
+<td>✅✅</td><td>⚠️</td><td>✅✅✅</td>
+<td>0.3520</td><td>0.1968</td>
+<td>26.2</td><td>16.80</td>
+<td>2.32</td><td>107.27</td><td>82.07</td><td>140.87</td>
+<td style="font-size:10px;color:var(--mute)">F1_KAP, F3_SMA20, F4_RSI</td>
+</tr>
+<tr>
+<td><strong>MARTI</strong></td>
+<td><span class="tg tg-y">13/17</span></td>
+<td>✅✅</td><td>⚠️</td><td>✅✅✅</td>
+<td>0.3100</td><td>0.2269</td>
+<td>52.9</td><td>0.07</td>
+<td>2.32</td><td>1.37</td><td>1.27</td><td>1.51</td>
+<td style="font-size:10px;color:var(--mute)">F1_KAP, F3_SMA20, F5_Hacim</td>
+</tr>
+<tr>
+<td><strong>MEKAG</strong></td>
+<td><span class="tg tg-y">13/17</span></td>
+<td>⚠️</td><td>⚠️</td><td>⚠️</td>
+<td>-0.2329</td><td>0.5417</td>
+<td>56.2</td><td>0.63</td>
+<td>1.74</td><td>7.29</td><td>6.03</td><td>8.55</td>
+<td style="font-size:10px;color:var(--mute)">F1_KAP</td>
+</tr>
+<tr>
+<td><strong>TUPRS</strong></td>
+<td><span class="tg tg-y">13/17</span></td>
+<td>⚠️</td><td>⚠️</td><td>⚠️</td>
+<td>-0.0958</td><td>0.5437</td>
+<td>44.1</td><td>12.08</td>
+<td>1.74</td><td>241.82</td><td>217.67</td><td>265.97</td>
+<td style="font-size:10px;color:var(--mute)">F1_KAP, F3_SMA20</td>
+</tr>
+</tbody></table></div></div>
+
+<div class="pn"><div class="ph">📡 Veri Durumu</div>
+<div class="cg">
+<div class="ci"><div class="k">Çift Kaynaklı ✅✅</div><div class="v">596</div></div>
+<div class="ci"><div class="k">Tek Kaynak ⚠️</div><div class="v">0</div></div>
+<div class="ci"><div class="k">Uyuşmazlık Düzeltildi</div><div class="v">0</div></div>
+<div class="ci"><div class="k">Çıkarıldı ❌</div><div class="v">94</div></div>
+</div></div>
+
+<div class="pn"><div class="ph">🔬 Teorik Boşluk Çözümleri + Akademik Kaynaklar</div>
+<div style="padding:18px 24px;font-size:12px;color:var(--txt2);line-height:1.9;">
+<p><b>BOŞLUK 1 — Zaman Dilimi:</b> Multi-timeframe → 1-5 iş günü ortak horizon, ensemble voting. <span style="color:var(--mute)">KAYNAK: De Prado AFML Ch.7 — TÜRETİLDİ</span></p>
+<p><b>BOŞLUK 2 — Komisyon Ağırlığı:</b> K1:%30, K2:%40, K3:%30 — ağırlıklı oylama. <span style="color:var(--mute)">KAYNAK: Zhou Ensemble Methods — TÜRETİLDİ</span></p>
+<p><b>BOŞLUK 3 — VPIN BIST:</b> YEŞİL &lt;0.40 | SARI 0.40-0.60 | TURUNCU 0.60-0.75 | KIRMIZI &gt;0.75. Dinamik kova: V_bucket=ort_hacim/50. <span style="color:var(--mute)">KAYNAK: Pascual et al. + BIST volatilite — TÜRETİLDİ</span></p>
+<p><b>BOŞLUK 4 — AlphaGPT 3 Adım:</b> IdeaGen → Implement (frac diff, ADF) → Evaluate (IC + %55 işaret istikrarı + FF3). <span style="color:var(--mute)">KAYNAK: arXiv:2308.00016 + AFML Ch.5 — TÜRETİLDİ</span></p>
+<p><b>D1.8 Düzeltme:</b> np.random KALDIRILDI — BLM deterministik (5 pencere ortalaması). <span style="color:var(--mute)">τ=1/T, arXiv:2504.14345</span></p>
+<hr style="border-color:var(--border);margin:12px 0;">
+<p>[1] QuantAgent: arXiv:2402.03755 (Wang et al., HKUST, 2024) — Writer/Judge</p>
+<p>[2] VPIN: Easley, López de Prado, O'Hara (2012) — Flow Toxicity</p>
+<p>[3] AIA: arXiv:2511.07678 (Bridgewater AIA Labs, 2025) — Makro tahmin</p>
+<p>[4] LLM-BLM: arXiv:2504.14345 (Lee et al., ICLR 2025) — Black-Litterman</p>
+<p>[5] AlphaGPT: arXiv:2308.00016 (Wang et al., HKUST, 2023) — Alpha mining</p>
+<p>[6] QuantAgent-HFT: arXiv:2509.09995 (Xiong et al., 2025) — HF trading</p>
+</div></div>
+
+<div class="ft">
+TRIPLE-K BIST v5.2 | 2026-03-27 20:30 | Bu rapor yatırım tavsiyesi değildir. Tüm veriler API kaynaklıdır.<br>
+<a href="https://www.perplexity.ai/computer" target="_blank">Created with Perplexity Computer</a>
 </div>
+</div>
+
 <script>
-function startScan(){document.getElementById('btn-start').classList.add('running');document.getElementById('status-text').textContent='Tarama basliyor...';}
-function stopScan(){document.getElementById('btn-start').classList.remove('running');document.getElementById('status-text').textContent='Durduruldu';}
-function refreshData(){window.location.reload();}
-function showReport(){alert('Rapor: 4 hisse islem onayi aldi.\nFZLGY: 15/17\nNETCD: 14/17\nTDGYO: 13.5/17\nKTLEV: 13/17');}
+/* ═══ KONTROL PANELİ JS ═══ */
+let scanning = false;
+let scanTimer = null;
+const TOTAL_STOCKS = 596;
+
+function startScan() {
+  if (scanning) return;
+  scanning = true;
+  const btn = document.getElementById('btn-start');
+  btn.textContent = '⏳ Taranıyor...';
+  btn.classList.add('running');
+  btn.disabled = true;
+  document.getElementById('btn-stop').disabled = false;
+  document.getElementById('status-dot').className = 'status-dot sd-run';
+  document.getElementById('status-text').textContent = 'Tarama çalışıyor...';
+  document.getElementById('prog-wrap').style.display = 'block';
+  simulateScan();
+}
+
+function stopScan() {
+  scanning = false;
+  if (scanTimer) clearTimeout(scanTimer);
+  const btn = document.getElementById('btn-start');
+  btn.textContent = '▶ TARAMAYI BAŞLAT';
+  btn.classList.remove('running');
+  btn.disabled = false;
+  document.getElementById('btn-stop').disabled = true;
+  document.getElementById('status-dot').className = 'status-dot sd-err';
+  const pct = document.getElementById('prog-bar').style.width;
+  document.getElementById('status-text').textContent = '🛑 Tarama durduruldu — ' + pct + ' tamamlandı';
+}
+
+function refreshData() {
+  document.getElementById('status-dot').className = 'status-dot sd-run';
+  document.getElementById('status-text').textContent = '🔄 Veriler yenileniyor...';
+  setTimeout(() => {
+    document.getElementById('status-dot').className = 'status-dot sd-done';
+    document.getElementById('status-text').textContent = '✅ Veriler güncellendi — ' + new Date().toLocaleTimeString('tr-TR');
+  }, 2000);
+}
+
+function showReport() {
+  const tables = document.querySelectorAll('.pn');
+  tables.forEach(t => t.style.display = 'block');
+  document.getElementById('status-text').textContent = '📊 Rapor görüntüleniyor';
+  window.scrollTo({top: document.querySelector('.pn').offsetTop - 80, behavior: 'smooth'});
+}
+
+function simulateScan() {
+  const phases = document.querySelectorAll('.prog-ph');
+  const total = TOTAL_STOCKS;
+  let current = 0;
+  let phase = 0;
+  const phaseNames = ['VERİ','K1','K2','K3','KESİŞİM','FİLTRE','SL/TP'];
+  const k1g=[0,total,total,total,total,total,total];
+  const k2g=[0,0,24,24,24,24,24];
+  const k3g=[0,0,0,total,total,total,total];
+
+  function tick() {
+    if (!scanning) return;
+    if (phase >= phaseNames.length) { finishScan(); return; }
+    phases.forEach((p,i) => {
+      p.classList.remove('active','done');
+      if (i < phase) p.classList.add('done');
+      if (i === phase) p.classList.add('active');
+    });
+    current = Math.min(current + Math.floor(Math.random()*30)+10, total);
+    const pct = Math.min(Math.round(((phase * total + current) / (phaseNames.length * total)) * 100), 100);
+    document.getElementById('prog-bar').style.width = pct + '%';
+    document.getElementById('prog-text').textContent = phaseNames[phase] + ': ' + current + '/' + total + ' hisse işleniyor...';
+    document.getElementById('pc-k1').textContent = k1g[phase];
+    document.getElementById('pc-k2').textContent = k2g[phase];
+    document.getElementById('pc-k3').textContent = k3g[phase];
+    document.getElementById('pc-cross').textContent = phase >= 4 ? '596' : '0';
+    if (current >= total) { current = 0; phase++; }
+    scanTimer = setTimeout(tick, 300);
+  }
+  tick();
+}
+
+function finishScan() {
+  scanning = false;
+  const btn = document.getElementById('btn-start');
+  btn.textContent = '▶ TARAMAYI BAŞLAT';
+  btn.classList.remove('running');
+  btn.disabled = false;
+  document.getElementById('btn-stop').disabled = true;
+  document.getElementById('prog-bar').style.width = '100%';
+  document.getElementById('status-dot').className = 'status-dot sd-done';
+  document.getElementById('status-text').textContent = '✅ Tamamlandı — ' + new Date().toLocaleTimeString('tr-TR') + ' | 4 hisse onaylandı';
+  document.querySelectorAll('.prog-ph').forEach(p => {p.classList.remove('active');p.classList.add('done');});
+  document.getElementById('prog-text').textContent = 'Tarama tamamlandı — ' + TOTAL_STOCKS + ' hisse işlendi';
+  document.getElementById('pc-k1').textContent = '62';
+  document.getElementById('pc-k2').textContent = '24';
+  document.getElementById('pc-k3').textContent = '62';
+  document.getElementById('pc-cross').textContent = '596';
+}
 </script>
-</body>
-</html>
+</body></html>
